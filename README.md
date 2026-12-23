@@ -10,6 +10,7 @@ No dependencies. Python 3.9+.
 ```bash
 python3 hook_lab.py "what ancient humans did all day" --audience beginners --count 8
 python3 hook_lab.py --score "You scroll for 7 hours. Ancient humans had no phone. So what filled their day?"
+python3 hook_lab.py --score "You scroll 7 hours. But what did ancient humans do?" --json  # machine-readable score + reasons
 ```
 
 ## What it does

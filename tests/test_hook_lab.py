@@ -1,4 +1,4 @@
-import unittest, sys, pathlib
+import unittest, sys, pathlib, subprocess, json
 sys.path.insert(0,str(pathlib.Path(__file__).parents[1]))
 from hook_lab import generate, score_hook
 class T(unittest.TestCase):
@@ -6,4 +6,10 @@ class T(unittest.TestCase):
         h=generate("ancient humans",count=5); self.assertEqual(len(h),5); self.assertGreaterEqual(h[0][0],h[-1][0])
     def test_strong_beats_weak(self):
         self.assertGreater(score_hook("You scroll 7 hours. But what did ancient humans do?")[0],score_hook("This video is about history and some things happened in the past over a long period of time and stuff")[0])
+    def test_score_json_output(self):
+        out=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"--score","You scroll 7 hours. But what did ancient humans do?","--json"],text=True)
+        d=json.loads(out); self.assertGreater(d["score"],50); self.assertTrue(d["reasons"])
+    def test_count_validated(self):
+        r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--count","-2"],capture_output=True,text=True)
+        self.assertNotEqual(r.returncode,0); self.assertIn("--count must be",r.stderr)
 if __name__=="__main__": unittest.main()

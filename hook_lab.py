@@ -34,8 +34,12 @@ def main():
     p.add_argument("topic",nargs="?",help="video topic"); p.add_argument("--audience",default="beginners")
     p.add_argument("--count",type=int,default=8); p.add_argument("--score",help="score one hook"); p.add_argument("--json",action="store_true",help="output JSON")
     a=p.parse_args()
+    if not 1<=a.count<=len(TEMPLATES): p.error(f"--count must be between 1 and {len(TEMPLATES)}")
     if a.score:
-        s,r=score_hook(a.score); print(f"Score: {s}/100"); [print("-",x) for x in r]; return
+        s,r=score_hook(a.score)
+        if a.json: print(json.dumps({"hook":a.score,"score":s,"reasons":r},indent=2))
+        else: print(f"Score: {s}/100"); [print("-",x) for x in r]
+        return
     if not a.topic: p.error("give a topic or --score")
     results=generate(a.topic,a.audience,a.count)
     if a.json: print(json.dumps([{"score":s,"hook":h} for s,h in results],indent=2))
