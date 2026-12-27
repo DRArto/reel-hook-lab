@@ -11,10 +11,12 @@ No dependencies. Python 3.9+.
 python3 hook_lab.py "what ancient humans did all day" --audience beginners --count 8
 python3 hook_lab.py --score "You scroll for 7 hours. Ancient humans had no phone. So what filled their day?"
 python3 hook_lab.py --score "You scroll 7 hours. But what did ancient humans do?" --json  # machine-readable score + reasons
+python3 hook_lab.py "ancient humans" --audience students --language hinglish --count 5
 ```
 
 ## What it does
 - Generates hooks from proven structures: modern-life flip, myth-bust, number, mistake, versus, what-if, hidden-detail and timeline.
+- Five Hinglish (Roman Hindi) templates with `--language hinglish`, for creators whose audience speaks that way.
 - Scores any hook 0-100 for length, curiosity, specificity, numbers/questions and second-person address.
 - Explains *why* a hook scored that way, so you learn the pattern instead of copying templates blindly.
 
@@ -28,7 +30,6 @@ python3 hook_lab.py --score "You scroll 7 hours. But what did ancient humans do?
 New creators who have a good topic but a weak opening line, and anyone A/B testing hooks before generating video.
 
 ## Roadmap
-- Hindi / Hinglish hook templates
 - Hook history file so you do not repeat yourself
 - CSV export for testing many topics at once
 
