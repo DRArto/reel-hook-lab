@@ -40,9 +40,10 @@ def generate(topic,audience="beginners",count=8,language="en"):
 def main():
     p=argparse.ArgumentParser(description="Generate and score short-video hooks")
     p.add_argument("topic",nargs="?",help="video topic"); p.add_argument("--audience",default="beginners")
-    p.add_argument("--count",type=int,default=8); p.add_argument("--language",choices=["en","hinglish"],default="en",help="template language"); p.add_argument("--score",help="score one hook"); p.add_argument("--json",action="store_true",help="output JSON")
+    p.add_argument("--count",type=int,default=None,help="how many hooks (default: up to 8, capped by template count)"); p.add_argument("--language",choices=["en","hinglish"],default="en",help="template language"); p.add_argument("--score",help="score one hook"); p.add_argument("--json",action="store_true",help="output JSON")
     a=p.parse_args()
     templates=HINGLISH_TEMPLATES if a.language=="hinglish" else TEMPLATES
+    if a.count is None: a.count=min(8,len(templates))
     if not 1<=a.count<=len(templates): p.error(f"--count must be between 1 and {len(templates)}")
     if a.score:
         s,r=score_hook(a.score)

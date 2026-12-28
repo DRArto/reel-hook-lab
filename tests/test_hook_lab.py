@@ -17,6 +17,9 @@ class T(unittest.TestCase):
         self.assertIn("koi nahi",joined); self.assertIn("galatfehmi",joined); self.assertIn("students",joined)
         english=" ".join(hook for _,hook in generate("ancient humans",count=len(TEMPLATES)))
         self.assertNotIn("koi nahi",english)
+    def test_hinglish_default_count(self):
+        out=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--language","hinglish"],text=True)
+        self.assertEqual(len(out.strip().splitlines()),len(HINGLISH_TEMPLATES))
     def test_count_validated(self):
         r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--count","-2"],capture_output=True,text=True)
         self.assertNotEqual(r.returncode,0); self.assertIn("--count must be",r.stderr)
