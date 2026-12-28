@@ -1,6 +1,6 @@
 import unittest, sys, pathlib, subprocess, json
 sys.path.insert(0,str(pathlib.Path(__file__).parents[1]))
-from hook_lab import generate, score_hook
+from hook_lab import generate, score_hook, HINGLISH_TEMPLATES, TEMPLATES
 class T(unittest.TestCase):
     def test_generate_count_and_ranked(self):
         h=generate("ancient humans",count=5); self.assertEqual(len(h),5); self.assertGreaterEqual(h[0][0],h[-1][0])
@@ -9,6 +9,14 @@ class T(unittest.TestCase):
     def test_score_json_output(self):
         out=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"--score","You scroll 7 hours. But what did ancient humans do?","--json"],text=True)
         d=json.loads(out); self.assertGreater(d["score"],50); self.assertTrue(d["reasons"])
+    def test_hinglish_templates(self):
+        self.assertEqual(len(HINGLISH_TEMPLATES),5)
+        h=generate("ancient humans",audience="students",count=5,language="hinglish")
+        self.assertEqual(len(h),5)
+        joined=" ".join(hook for _,hook in h)
+        self.assertIn("koi nahi",joined); self.assertIn("galatfehmi",joined); self.assertIn("students",joined)
+        english=" ".join(hook for _,hook in generate("ancient humans",count=len(TEMPLATES)))
+        self.assertNotIn("koi nahi",english)
     def test_count_validated(self):
         r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--count","-2"],capture_output=True,text=True)
         self.assertNotEqual(r.returncode,0); self.assertIn("--count must be",r.stderr)
