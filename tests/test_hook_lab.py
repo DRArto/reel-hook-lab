@@ -1,4 +1,4 @@
-import unittest, sys, pathlib, subprocess, json
+import unittest, sys, pathlib, subprocess, json, csv, io
 sys.path.insert(0,str(pathlib.Path(__file__).parents[1]))
 from hook_lab import generate, score_hook, HINGLISH_TEMPLATES, TEMPLATES
 class T(unittest.TestCase):
@@ -23,4 +23,15 @@ class T(unittest.TestCase):
     def test_count_validated(self):
         r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--count","-2"],capture_output=True,text=True)
         self.assertNotEqual(r.returncode,0); self.assertIn("--count must be",r.stderr)
+    def test_csv_output_quotes_commas(self):
+        out=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"rice, wheat and salt","--count","3","--csv"],text=True)
+        rows=list(csv.reader(io.StringIO(out)))
+        self.assertEqual(rows[0],["score","hook"]); self.assertEqual(len(rows),4)
+        self.assertTrue(all(r[0].isdigit() and "rice, wheat and salt" in r[1] for r in rows[1:]))
+    def test_csv_score_and_format_conflict(self):
+        out=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"--score","You scroll 7 hours. But what did ancient humans do?","--csv"],text=True)
+        rows=list(csv.reader(io.StringIO(out)))
+        self.assertEqual(rows[0],["score","hook","reasons"]); self.assertGreater(int(rows[1][0]),50)
+        r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--json","--csv"],capture_output=True,text=True)
+        self.assertNotEqual(r.returncode,0); self.assertIn("cannot be combined",r.stderr)
 if __name__=="__main__": unittest.main()
