@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse, json, re
+import argparse, json, pathlib, re, sys
 TEMPLATES=[
  "You do this every day. But what about {topic}?",
  "The biggest myth about {topic} is wrong.",
@@ -37,10 +37,28 @@ def generate(topic,audience="beginners",count=8,language="en"):
     hooks=[t.format(topic=topic.strip().rstrip("."),audience=audience) for t in templates]
     ranked=sorted(((score_hook(h)[0],h) for h in hooks),reverse=True)
     return ranked[:count]
+def load_history(path):
+    p=pathlib.Path(path)
+    if not p.exists(): return set()
+    seen=set()
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if not line.strip(): continue
+        try:
+            row=json.loads(line)
+            seen.add((row.get("topic","").strip().lower(),row.get("hook","").strip()))
+        except json.JSONDecodeError:
+            continue
+    return seen
+def append_history(path,topic,hooks):
+    p=pathlib.Path(path)
+    p.parent.mkdir(parents=True,exist_ok=True)
+    with p.open("a",encoding="utf-8") as fh:
+        for _,h in hooks:
+            fh.write(json.dumps({"topic":topic.strip().lower(),"hook":h.strip()})+"\n")
 def main():
     p=argparse.ArgumentParser(description="Generate and score short-video hooks")
     p.add_argument("topic",nargs="?",help="video topic"); p.add_argument("--audience",default="beginners")
-    p.add_argument("--count",type=int,default=None,help="how many hooks (default: up to 8, capped by template count)"); p.add_argument("--language",choices=["en","hinglish"],default="en",help="template language"); p.add_argument("--score",help="score one hook"); p.add_argument("--json",action="store_true",help="output JSON")
+    p.add_argument("--count",type=int,default=None,help="how many hooks (default: up to 8, capped by template count)"); p.add_argument("--language",choices=["en","hinglish"],default="en",help="template language"); p.add_argument("--score",help="score one hook"); p.add_argument("--history",help="optional JSONL file to record and skip previously used hooks for the same topic"); p.add_argument("--json",action="store_true",help="output JSON")
     a=p.parse_args()
     templates=HINGLISH_TEMPLATES if a.language=="hinglish" else TEMPLATES
     if a.count is None: a.count=min(8,len(templates))
@@ -51,7 +69,16 @@ def main():
         else: print(f"Score: {s}/100"); [print("-",x) for x in r]
         return
     if not a.topic: p.error("give a topic or --score")
-    results=generate(a.topic,a.audience,a.count,a.language)
+    if a.history:
+        seen=load_history(a.history)
+        all_hooks=generate(a.topic,a.audience,len(templates),a.language)
+        fresh=[(s,h) for s,h in all_hooks if (a.topic.strip().lower(),h.strip()) not in seen]
+        if len(fresh)<len(all_hooks):
+            print(f"Skipped {len(all_hooks)-len(fresh)} hook(s) already in {a.history}",file=sys.stderr)
+        results=fresh[:a.count]
+        append_history(a.history,a.topic,results)
+    else:
+        results=generate(a.topic,a.audience,a.count,a.language)
     if a.json: print(json.dumps([{"score":s,"hook":h} for s,h in results],indent=2))
     else:
         for i,(s,h) in enumerate(results,1): print(f"{i}. [{s}] {h}")

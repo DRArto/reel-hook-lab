@@ -12,6 +12,7 @@ python3 hook_lab.py "what ancient humans did all day" --audience beginners --cou
 python3 hook_lab.py --score "You scroll for 7 hours. Ancient humans had no phone. So what filled their day?"
 python3 hook_lab.py --score "You scroll 7 hours. But what did ancient humans do?" --json  # machine-readable score + reasons
 python3 hook_lab.py "ancient humans" --audience students --language hinglish --count 5
+python3 hook_lab.py "ancient humans" --count 3 --history hooks-history.jsonl  # skip previously used hooks for this topic
 ```
 
 ## What it does
