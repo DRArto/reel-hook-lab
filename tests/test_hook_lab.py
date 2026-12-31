@@ -20,6 +20,25 @@ class T(unittest.TestCase):
     def test_hinglish_default_count(self):
         out=subprocess.check_output([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--language","hinglish"],text=True)
         self.assertEqual(len(out.strip().splitlines()),len(HINGLISH_TEMPLATES))
+    def test_history_skips_used_hooks_for_same_topic(self):
+        import tempfile
+        script=str(pathlib.Path(__file__).parents[1]/"hook_lab.py")
+        with tempfile.TemporaryDirectory() as d:
+            hist=pathlib.Path(d)/"hooks-history.jsonl"
+            first=json.loads(subprocess.check_output([sys.executable,script,"ancient humans","--count","3","--history",str(hist),"--json"],text=True))
+            second_proc=subprocess.run([sys.executable,script,"ancient humans","--count","3","--history",str(hist),"--json"],capture_output=True,text=True,check=True)
+            second=json.loads(second_proc.stdout)
+            self.assertEqual(len(first),3); self.assertEqual(len(second),3)
+            self.assertTrue({x["hook"] for x in first}.isdisjoint({x["hook"] for x in second}))
+            self.assertIn("Skipped 3 hook(s)",second_proc.stderr)
+    def test_history_topic_trailing_period_same_key(self):
+        import tempfile
+        script=str(pathlib.Path(__file__).parents[1]/"hook_lab.py")
+        with tempfile.TemporaryDirectory() as d:
+            hist=pathlib.Path(d)/"h.jsonl"
+            first=json.loads(subprocess.check_output([sys.executable,script,"ancient humans","--count","3","--history",str(hist),"--json"],text=True))
+            second=json.loads(subprocess.check_output([sys.executable,script,"ancient humans.","--count","3","--history",str(hist),"--json"],text=True))
+            self.assertTrue({x["hook"] for x in first}.isdisjoint({x["hook"] for x in second}))
     def test_count_validated(self):
         r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--count","-2"],capture_output=True,text=True)
         self.assertNotEqual(r.returncode,0); self.assertIn("--count must be",r.stderr)
