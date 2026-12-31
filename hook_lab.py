@@ -45,7 +45,7 @@ def load_history(path):
         if not line.strip(): continue
         try:
             row=json.loads(line)
-            seen.add((row.get("topic","").strip().lower(),row.get("hook","").strip()))
+            seen.add((row.get("topic","").strip().rstrip(".").lower(),row.get("hook","").strip()))
         except json.JSONDecodeError:
             continue
     return seen
@@ -54,7 +54,7 @@ def append_history(path,topic,hooks):
     p.parent.mkdir(parents=True,exist_ok=True)
     with p.open("a",encoding="utf-8") as fh:
         for _,h in hooks:
-            fh.write(json.dumps({"topic":topic.strip().lower(),"hook":h.strip()})+"\n")
+            fh.write(json.dumps({"topic":topic.strip().rstrip(".").lower(),"hook":h.strip()})+"\n")
 def main():
     p=argparse.ArgumentParser(description="Generate and score short-video hooks")
     p.add_argument("topic",nargs="?",help="video topic"); p.add_argument("--audience",default="beginners")
@@ -75,7 +75,7 @@ def main():
     if a.history:
         seen=load_history(a.history)
         all_hooks=generate(a.topic,a.audience,len(templates),a.language)
-        fresh=[(s,h) for s,h in all_hooks if (a.topic.strip().lower(),h.strip()) not in seen]
+        fresh=[(s,h) for s,h in all_hooks if (a.topic.strip().rstrip(".").lower(),h.strip()) not in seen]
         if len(fresh)<len(all_hooks):
             print(f"Skipped {len(all_hooks)-len(fresh)} hook(s) already in {a.history}",file=sys.stderr)
         results=fresh[:a.count]

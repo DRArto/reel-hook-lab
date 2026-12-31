@@ -31,6 +31,14 @@ class T(unittest.TestCase):
             self.assertEqual(len(first),3); self.assertEqual(len(second),3)
             self.assertTrue({x["hook"] for x in first}.isdisjoint({x["hook"] for x in second}))
             self.assertIn("Skipped 3 hook(s)",second_proc.stderr)
+    def test_history_topic_trailing_period_same_key(self):
+        import tempfile
+        script=str(pathlib.Path(__file__).parents[1]/"hook_lab.py")
+        with tempfile.TemporaryDirectory() as d:
+            hist=pathlib.Path(d)/"h.jsonl"
+            first=json.loads(subprocess.check_output([sys.executable,script,"ancient humans","--count","3","--history",str(hist),"--json"],text=True))
+            second=json.loads(subprocess.check_output([sys.executable,script,"ancient humans.","--count","3","--history",str(hist),"--json"],text=True))
+            self.assertTrue({x["hook"] for x in first}.isdisjoint({x["hook"] for x in second}))
     def test_count_validated(self):
         r=subprocess.run([sys.executable,str(pathlib.Path(__file__).parents[1]/"hook_lab.py"),"ancient humans","--count","-2"],capture_output=True,text=True)
         self.assertNotEqual(r.returncode,0); self.assertIn("--count must be",r.stderr)
