@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse, json, re
+import argparse, csv, json, re, sys
 TEMPLATES=[
  "You do this every day. But what about {topic}?",
  "The biggest myth about {topic} is wrong.",
@@ -40,19 +40,25 @@ def generate(topic,audience="beginners",count=8,language="en"):
 def main():
     p=argparse.ArgumentParser(description="Generate and score short-video hooks")
     p.add_argument("topic",nargs="?",help="video topic"); p.add_argument("--audience",default="beginners")
-    p.add_argument("--count",type=int,default=None,help="how many hooks (default: up to 8, capped by template count)"); p.add_argument("--language",choices=["en","hinglish"],default="en",help="template language"); p.add_argument("--score",help="score one hook"); p.add_argument("--json",action="store_true",help="output JSON")
+    p.add_argument("--count",type=int,default=None,help="how many hooks (default: up to 8, capped by template count)"); p.add_argument("--language",choices=["en","hinglish"],default="en",help="template language"); p.add_argument("--score",help="score one hook"); p.add_argument("--json",action="store_true",help="output JSON"); p.add_argument("--csv",action="store_true",help="output CSV (score,hook) for spreadsheets")
     a=p.parse_args()
+    if a.json and a.csv: p.error("--json and --csv cannot be combined; pick one output format")
     templates=HINGLISH_TEMPLATES if a.language=="hinglish" else TEMPLATES
     if a.count is None: a.count=min(8,len(templates))
     if not 1<=a.count<=len(templates): p.error(f"--count must be between 1 and {len(templates)}")
     if a.score:
         s,r=score_hook(a.score)
-        if a.json: print(json.dumps({"hook":a.score,"score":s,"reasons":r},indent=2))
+        if a.csv:
+            w=csv.writer(sys.stdout); w.writerow(["score","hook","reasons"]); w.writerow([s,a.score,"; ".join(r)])
+        elif a.json: print(json.dumps({"hook":a.score,"score":s,"reasons":r},indent=2))
         else: print(f"Score: {s}/100"); [print("-",x) for x in r]
         return
     if not a.topic: p.error("give a topic or --score")
     results=generate(a.topic,a.audience,a.count,a.language)
-    if a.json: print(json.dumps([{"score":s,"hook":h} for s,h in results],indent=2))
+    if a.csv:
+        w=csv.writer(sys.stdout); w.writerow(["score","hook"])
+        for s,h in results: w.writerow([s,h])
+    elif a.json: print(json.dumps([{"score":s,"hook":h} for s,h in results],indent=2))
     else:
         for i,(s,h) in enumerate(results,1): print(f"{i}. [{s}] {h}")
 if __name__=="__main__": main()
